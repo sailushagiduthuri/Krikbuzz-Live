@@ -1,0 +1,69 @@
+# G1 Scale-Out Topology: 2 Krikbuzz Live instances + Redis Pub/Sub + Nginx WebSocket LB
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api-1:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+      INSTANCE_ID: api-1
+      SIMULATOR_ENABLED: "true"
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: ${DATABASE_URL:-}
+      SQLITE_PATH: /app/data/krikbuzz.db
+      JWT_SECRET: ${JWT_SECRET:-replace-this-in-production}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - shared-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  api-2:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+      INSTANCE_ID: api-2
+      # Only instance 1 drives the demo simulator; instance 2 fans out balls via Redis Pub/Sub!
+      SIMULATOR_ENABLED: "false"
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: ${DATABASE_URL:-}
+      SQLITE_PATH: /app/data/krikbuzz.db
+      JWT_SECRET: ${JWT_SECRET:-replace-this-in-production}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - shared-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api-1
+      - api-2
+
+volumes:
+  shared-data:
