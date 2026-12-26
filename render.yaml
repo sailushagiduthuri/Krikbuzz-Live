@@ -1,0 +1,31 @@
+# Render Blueprint — 1-click Docker deployment for Krikbuzz Live
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SIMULATOR_ENABLED
+        value: "true"
+      - key: DEMO_MATCH_OVERS
+        value: "6"
+      - key: SIMULATOR_INTERVAL_MS
+        value: "2800"
+      # Optional — add these in the Render dashboard for Postgres, Redis, or live LLM:
+      # - key: DATABASE_URL
+      #   sync: false
+      # - key: REDIS_URL
+      #   sync: false
+      # - key: GEMINI_API_KEY
+      #   sync: false
+      # - key: GROQ_API_KEY
+      #   sync: false
+      # - key: OPENROUTER_API_KEY
+      #   sync: false
